@@ -1,0 +1,118 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>SISHBANK</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#0f1220; color:#fff; text-align:center; }
+  h1 { margin-top:20px }
+  .card { background:#171a2f; border:1px solid #2a2e55; border-radius:10px; padding:16px; margin:12px auto; width:320px; }
+  input, button { width:90%; padding:10px; margin:6px 0; border-radius:6px; border:none; }
+  button { background:#4b6cff; color:#fff; cursor:pointer }
+  button.secondary { background:#2a2e55 }
+  .admin { background:#1b1f3b }
+  .muted { color:#9aa0ff; font-size:12px }
+</style>
+</head>
+<body>
+
+<h1>🏦 SISHBANK</h1>
+
+<div id="login" class="card">
+  <p>Kodunu gir</p>
+  <input id="code" placeholder="Örn: S126">
+  <button onclick="login()">Giriş</button>
+  <p class="muted">1 Likra = 2 USD (simülasyon)</p>
+</div>
+
+<div id="userPanel" class="card" style="display:none"></div>
+
+<div id="adminPanel" class="card admin" style="display:none">
+  <h2>🛡 Admin Panel</h2>
+  <input id="userCode" placeholder="Kullanıcı Kodu (örn: S126)">
+  <input id="amount" type="number" placeholder="Likra">
+  <button onclick="setMoney()">Parayı Ayarla</button>
+  <div id="adminInfo" style="text-align:left;margin-top:10px"></div>
+  <button class="secondary" onclick="logout()">Çıkış</button>
+</div>
+
+<script>
+/* ===== AYARLAR ===== */
+const ADMIN_CODE = "110887";
+
+/* Kod → Profil Adı */
+const profiles = {
+  "S126": "Él-Kağan'un Zūbeyde",
+  "S215": "Şükufe-Yi Şükuf",
+  "S120": "Él-Hamidi Rūzgar",
+  "S980": "Yât-Kûzun Kuzgun",
+  "S101": "Âk-Eyaz'i Zūbeyde",
+  "S345": "Yât-Ti Timur",
+  "S164": "Él-Fattımâ Rûkuš",
+  "S935": "Él-Fattımâ Habîba"
+};
+
+/* ===== VERİ ===== */
+let users = JSON.parse(localStorage.getItem("sishbank_users")) || {};
+
+/* ===== FONKSİYONLAR ===== */
+function login() {
+  const code = document.getElementById("code").value.trim();
+
+  if (code === ADMIN_CODE) {
+    document.getElementById("login").style.display="none";
+    document.getElementById("adminPanel").style.display="block";
+    renderAdmin();
+    return;
+  }
+
+  if (!profiles[code]) {
+    alert("Geçersiz kod");
+    return;
+  }
+
+  if (users[code] === undefined) users[code] = 0;
+  save();
+
+  document.getElementById("login").style.display="none";
+  const panel = document.getElementById("userPanel");
+  panel.style.display="block";
+  panel.innerHTML = `
+    <h2>👤 ${profiles[code]}</h2>
+    <p>💰 Bakiye: <b>${users[code]}</b> Likra</p>
+    <button class="secondary" onclick="logout()">Çıkış</button>
+  `;
+}
+
+function setMoney() {
+  const code = document.getElementById("userCode").value.trim();
+  const amount = Number(document.getElementById("amount").value);
+
+  if (!profiles[code]) { alert("Kullanıcı yok"); return; }
+  if (Number.isNaN(amount)) { alert("Miktar gir"); return; }
+
+  users[code] = amount;
+  save();
+  renderAdmin();
+}
+
+function renderAdmin() {
+  let html = "<h3>Tüm Hesaplar</h3>";
+  for (const code in profiles) {
+    const bal = users[code] ?? 0;
+    html += `<div>${profiles[code]} <span class="muted">(${code})</span> → <b>${bal}</b> Likra</div>`;
+  }
+  document.getElementById("adminInfo").innerHTML = html;
+}
+
+function save() {
+  localStorage.setItem("sishbank_users", JSON.stringify(users));
+}
+
+function logout() {
+  location.reload();
+}
+</script>
+
+</body>
+</html>
